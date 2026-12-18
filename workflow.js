@@ -1,0 +1,30 @@
+import {jalali,fromJalali} from './dates.js';
+export const TYPES={faradars:'فرادرس',maktab:'مکتب‌خونه',university:'تصحیح تمرین',book:'کتاب'};
+export const DAYS=['یکشنبه','دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه','شنبه'];
+export const PRIORITY={high:'زیاد',normal:'عادی',low:'کم'};
+// id, label, owner (platform means tracking only), scope, dependencies
+export const FLOW={
+ faradars:[['title','هماهنگی عنوان','a','one',[]],['contract','امضای قرارداد','a','one',['title']],['slides','آماده‌سازی اسلایدها','b','unit',['contract']],['record','ضبط ویدیوها','a','unit',['contract','slides']],['send','ارسال ویدیوها','a','unit',['record']],['edit','بررسی و تدوین فرادرس','platform','unit',['send']],['return','دریافت ویدیوی تدوین‌شده از فرادرس','platform','unit',['edit']],['review','بازبینی ویدیوها','b','unit',['return']],['delivery','ارسال فایل‌های تکمیلی و تحویل نهایی','a','one',['send']],['publish','انتشار فرادرس','platform','one',['review','delivery']]],
+ maktab:[['outline','طراحی ساختار و سرفصل','a','one',[]],['design','آماده‌سازی محتوای درس','b','unit',['outline']],['record','ضبط درس','a','unit',['design']],['edit','تدوین درس','b','unit',['record']],['intro','ضبط ویدیوی معرفی','a','one',['outline']],['send','ارسال دوره','b','one',['edit','intro']],['extras','ارسال فایل‌های جانبی','a','one',['edit']],['qc','کنترل کیفیت مکتب‌خونه','platform','one',['send','extras']],['publish','انتشار مکتب‌خونه','platform','one',['qc']]],
+ book:[['write','اتمام نگارش فصل','b','unit',[]],['review','بازبینی فصل','a','unit',['write']],['final','تایید نهایی فصل','b','unit',['review']]],university:[]};
+const tehran=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tehran',year:'numeric',month:'2-digit',day:'2-digit'});
+export const today=(d=new Date())=>tehran.format(d);
+export const weekday=d=>new Date(d+'T12:00:00Z').getUTCDay();
+export const daysAfter=(d,n)=>new Date(Date.parse(d+'T12:00:00Z')+n*86400000).toISOString().slice(0,10);
+export const other=a=>a==='a'?'b':'a';
+export const steps=p=>FLOW[p.type].filter(([k])=>k!=='slides'||p.slides);
+export const allSlots=(p,s)=>s[3]==='unit'?p.units.map(u=>u.id):['-'];
+export const checked=(p,k,u)=>!!p.done[k]?.includes(u);
+export function eligible(p,s,u){return s[4].every(k=>{const dep=steps(p).find(x=>x[0]===k);return !dep||(dep[3]==='unit'&&s[3]==='unit'?checked(p,k,u):allSlots(p,dep).length>0&&allSlots(p,dep).every(id=>checked(p,k,id)));});}
+export function progress(p){if(p.type==='university')return [p.graded,p.target];const pairs=steps(p).flatMap(s=>allSlots(p,s).map(id=>[s[0],id]));return [pairs.filter(([k,id])=>checked(p,k,id)).length,pairs.length];}
+export function ready(p){if(p.archived)return [];if(p.type==='university')return [{key:'grade',unit:'-',owner:'b',label:`تصحیح تمرین‌ها (${p.graded} از ${p.target})`,kind:'grade'}];return steps(p).flatMap(s=>allSlots(p,s).filter(id=>!checked(p,s[0],id)&&eligible(p,s,id)).map(unit=>({key:s[0],unit,owner:s[2],kind:'step',label:s[1]+(unit==='-'?'':' · '+p.units.find(u=>u.id===unit).name)})));}
+export function sortTasks(items,d=today()){
+ const rank=x=> (x.due&&x.due<d?400:x.due===d?300:0)+({high:120,normal:60,low:0}[x.priority]||0)+(x.due&&x.due>d&&x.due<=daysAfter(d,2)?32:0)+(x.handoff?12:0)-(x.blog?100:0);
+ return [...items].sort((a,b)=>rank(b)-rank(a)||(a.due||'9999').localeCompare(b.due||'9999')||(a.time||'99').localeCompare(b.time||'99')||a.label.localeCompare(b.label,'fa'));
+}
+const months=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
+const jt=(y,m,d)=>fromJalali(`${y}/${String(m).padStart(2,'0')}/${String(d).padStart(2,'0')}`);
+export function calendarMonth(day,offset=0){const [y,m]=jalali(day).replace(/[۰-۹]/g,x=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(x)).split('/').map(Number);const index=y*12+m-1+offset, yy=Math.floor(index/12),mm=index%12+1;const first=jt(yy,mm,1), cells=Array.from({length:(weekday(first)+1)%7},()=>null);for(let i=1;i<=31;i++){try{cells.push({day:i,iso:jt(yy,mm,i)});}catch{break;}}return {label:`${months[mm-1]} ${yy}`,cells};}
+export const historical={faradars:[
+ 'آموزش یادگیری ماشین با پایتون + الگوریتم‌های کاربردی و پیاده‌سازی پروژه در Python + گواهینامه','آموزش هوش مصنوعی توضیح پذیر XAI در پایتون + پروژه عملی + گواهینامه','آموزش برنامه نویسی پایتون + مثال‌ها و پروژه عملی + گواهینامه','آموزش یادگیری عمیق – تحلیل منحنی خطا و عیب یابی مدل‌ – پیشرفته + گواهینامه','آموزش تصمیم گیری مبتنی بر داده – مبانی تا کاربردهای عملی + گواهینامه','آموزش داده کاوی در زبان R + پروژه عملی + گواهینامه','آموزش آمار با R + مدل‌سازی و یادگیری ماشین – پیشرفته + گواهینامه','آموزش یادگیری فدرال Federated Learning با پایتون + پروژه عملی + گواهینامه','تجزیه و تحلیل داده در پایتون'],maktab:[
+ 'آموزش جامع ارسال مقاله به مجلات علمی: از انتخاب مجله تا انتشار','آموزش جامع آمار و احتمالات برای یادگیری ماشین','آموزش جامع داده‌کاوی در پایتون','آموزش جامع داده‌کاوی','هوش مصنوعی برای مدیران: رویکردها، تکنیک‌ها و کاربردهای اجرایی','بهینه‌سازی مدل‌های یادگیری ماشین: تیوری و تکنیک‌ها','آموزش نگارش مقاله مروری حرفه‌ای با روش‌های سیستماتیک','آموزش تصمیم‌گیری داده‌محور با پایتون']};
