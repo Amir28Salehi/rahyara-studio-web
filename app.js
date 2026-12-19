@@ -19,8 +19,11 @@ const art=`<div class="hero-art" aria-hidden="true"><i></i><div class="paper"><i
 function toast(s,error=false){const t=$('#toast');t.textContent=s;t.classList.toggle('error',error);clearTimeout(toastId);toastId=setTimeout(()=>{t.textContent='';},4600);}
 function login(msg=''){me=null;bell=false;app.innerHTML=`<main class="auth"><div class="auth-intro"><span class="eyebrow">✦ استودیو رهیارا</span><h1>از برنامه‌ریزی<br>تا تحویل پروژه</h1><p class="sub">پروژه‌ها، تحویل کارها و اعلان‌ها در یک فضای مشترک.</p>${art}</div><form class="box stack" data-form="login">${brand}<h2>ورود به پنل</h2><label class="field">حساب<select name="account">${opts({a:'سید امیررضا صالحی امیری',b:'عاطفه میرزایی'},'a')}</select></label>${field('رمز اختصاصی','password','','required type="password" autocomplete="current-password" dir="ltr"')}<div class="err" role="alert">${esc(msg)}</div><button class="btn primary">ورود به استودیو</button></form></main>`;}
 const nav=[['board','پروژه‌ها'],['mine','کارهای من'],['peer','کارهای همکار'],['tasks','کارهای مستقیم'],['blog','برنامه بلاگ'],['notices','اعلان‌ها'],['archive','بایگانی']];
-function noticeList(list){return list.map(n=>`<article class="notice-row ${n.seen?'':'unread'}"><div><strong>${esc(n.title)}</strong><p>${esc(n.detail)}</p><small>${stamp(n.created)}</small></div>${btn(n.seen?'باز کردن':'دیدن','notice',`data-id="${n.id}"`,'tiny')}</article>`).join('')||empty('اعلانی نیست.');}
-function bellContent(){return bell?`<section class="bell-window box" aria-label="اعلان‌های اخیر"><div class="spread"><strong>اعلان‌های اخیر</strong>${link('notices','همه اعلان‌ها','tiny')}</div>${noticeList(data.notices.slice(0,5))}</section>`:'';}
+function noticeList(list,inBell=false){return list.map(n=>{
+ const id=`data-id="${esc(n.id)}"`;
+ return `<article class="notice-row ${n.seen?'':'unread'}"><div><strong>${esc(n.title)}</strong><p>${esc(n.detail)}</p><small>${stamp(n.created)}</small></div><div class="notice-actions">${btn(n.seen?'باز کردن':'دیدن','notice',id,'tiny')}${inBell?(n.seen?'<small class="positive">✓ خوانده‌شده</small>':btn('علامت‌گذاری به‌عنوان خوانده‌شده','readnotice',id,'tiny')):''}</div></article>`;
+ }).join('')||empty('اعلانی نیست.');}
+function bellContent(){return bell?`<section class="bell-window box" aria-label="اعلان‌های اخیر"><div class="spread"><strong>اعلان‌های اخیر</strong>${link('notices','همه اعلان‌ها','tiny')}</div>${noticeList(data.notices.slice(0,5),true)}</section>`:'';}
 function updateBell(){const b=$('#unread-count');if(b){b.hidden=!data.unread;b.textContent=fa(data.unread);}const d=$('#bell-content');if(d)d.innerHTML=bellContent();}
 function shell(content){app.innerHTML=`<div class="shell"><aside class="rail">${brand}<div class="nav">${nav.map(([r,t])=>link(r,t,route()===r?'active':'')).join('')}</div><div class="railfoot">${pill(name(me.user))}</div></aside><main class="main"><header class="top"><div class="mobilebrand">${brand}</div><div class="desktop eyebrow">${name(me.user)}</div><div class="row">${link('new','＋ پروژه جدید','primary')}${btn('خروج','logout','','tiny')}<div class="bell-wrap">${btn('🔔 <span id="unread-count" class="badge"></span>','bell','aria-label="اعلان‌ها" aria-expanded="'+bell+'"','bell-btn')}<div id="bell-content"></div></div></div></header><nav class="mobile-nav row">${nav.map(([r,t])=>link(r,t,route()===r?'active tiny':'tiny')).join('')}</nav><div id="view">${content}</div></main></div>`;updateBell();}
 const hero=(t,sub='',decor=false)=>`<section class="hero"><span class="eyebrow">✦ استودیو رهیارا</span><h1>${t}</h1><p class="sub">${sub}</p>${decor?art:''}</section>`;
@@ -55,8 +58,30 @@ function board(){
  const day=today(),active=data.projects.filter(p=>!p.archived).map(p=>{const [done,total]=progress(p);return {p,done,total};});
  return hero('پروژه‌ها','پیشرفت و مرحله بعد هر پروژه را در یک نگاه ببینید.',true)+overviewSummary(active,data.projects.length-active.length,day)+`<h2 class="section">پروژه‌های فعال</h2><div class="tiles">${active.map(row=>overviewCard(row,day)).join('')||empty('هنوز پروژه فعالی ندارید.')}</div>`;
 }
-function work(who){const day=today();const items=data.projects.flatMap(p=>ready(p).filter(r=>r.owner===who).map(r=>({...r,p,priority:p.priority,due:p.due,handoff:['review','final'].includes(r.key)})));items.push(...data.tasks.filter(t=>t.recipient===who&&!t.completed).map(t=>({label:t.title,t,due:t.due,time:t.time,priority:t.priority,handoff:true})));if(data.prefs[who]?.includes(weekday(day)))items.push({label:'بلاگ رهیارا',blog:true,priority:'low'});
- const list=sortTasks(items,day);return hero(who===me.user?'کارهای من':'کارهای همکار',`کارهای آماده ${name(who)}؛ موعد گذشته، کارهای امروز و اولویت بالا زودتر نمایش داده می‌شوند.`)+`<div class="box stack">${list.map((r,i)=>`<article class="work-row"><div><small>${r.blog?'یادآور بلاگ':r.t?'کار مستقیم':esc(r.p.name)}</small><h3>${esc(r.label)}</h3><div class="row">${i===0&&!r.blog?pill('پیشنهاد اول'):''}${r.blog?'':meta(r.due,r.priority,r.time)}</div></div>${r.p?link('p/'+r.p.id,'باز کردن پروژه','tiny'):r.t?link('tasks/'+r.t.id,'دیدن کار','tiny'):'<small>بدون نیاز به ثبت انجام</small>'}</article>`).join('')||empty('کار آماده‌ای پیدا نشد.')}</div>`;}
+const workMeta=(r,first)=>`<div class="row">${first&&!r.blog?pill('پیشنهاد اول'):''}${r.blog?'':meta(r.due,r.priority,r.time)}</div>`;
+function workRow(r,first){return `<article class="work-row"><div><small>${r.blog?'یادآور بلاگ':r.t?'کار مستقیم':esc(r.p.name)}</small><h3>${esc(r.label)}</h3>${workMeta(r,first)}</div>${r.p?link('p/'+r.p.id,'باز کردن پروژه','tiny'):r.t?link('tasks/'+r.t.id,'دیدن کار','tiny'):'<small>بدون نیاز به ثبت انجام</small>'}</article>`;}
+function workGroup(r,first){const {p,members,label}=r;return `<details class="stage work-group" data-stage="work-${esc(p.id)}-${r.key}"><summary><strong>${esc(p.name)} · ${esc(label)}</strong>${pill(fa(members.length)+' کار')}${workMeta(r,first)}</summary><div class="stage-body"><ol class="work-group-list">${members.map(member=>`<li>${esc(member.label)}</li>`).join('')}</ol>${link('p/'+p.id,'باز کردن پروژه','tiny')}</div></details>`;}
+function work(who){
+ const day=today(),items=[];
+ for(const p of data.projects){
+  const groups=new Map();
+  // ready() follows p.units order, so only sort groups, not their members.
+  for(const r of ready(p).filter(r=>r.owner===who)){
+   const members=groups.get(r.key)||[];
+   members.push(r);
+   groups.set(r.key,members);
+  }
+  for(const [key,members] of groups){
+   const item={...members[0],p,priority:p.priority,due:p.due,handoff:['review','final'].includes(key)};
+   if(members.length>1){item.members=members;item.label=steps(p).find(s=>s[0]===key)[1];}
+   items.push(item);
+  }
+ }
+ items.push(...data.tasks.filter(t=>t.recipient===who&&!t.completed).map(t=>({label:t.title,t,due:t.due,time:t.time,priority:t.priority,handoff:true})));
+ if(data.prefs[who]?.includes(weekday(day)))items.push({label:'بلاگ رهیارا',blog:true,priority:'low'});
+ const list=sortTasks(items,day);
+ return hero(who===me.user?'کارهای من':'کارهای همکار',`کارهای آماده ${name(who)}؛ موعد گذشته، کارهای امروز و اولویت بالا زودتر نمایش داده می‌شوند.`)+`<div class="box stack">${list.map((r,i)=>r.members?workGroup(r,i===0):workRow(r,i===0)).join('')||empty('کار آماده‌ای پیدا نشد.')}</div>`;
+}
 const projectFields=p=>`${field('عنوان پروژه','name',p?.name,'required maxlength="220"')}${priority(p?.priority)}<div class="inline">${pick('تاریخ شروع','start',p?.start)}${pick('موعد تحویل','due',p?.due)}</div>`;
 const unitField=(label='عنوان هر درس در یک خط')=>`<label class="field">${label}<textarea name="units" rows="4" required></textarea></label>`;
 function newProject(){return hero('پروژه جدید')+`<form class="box stack create" data-form="project"><label class="field">نوع پروژه<select name="type">${opts(TYPES,'faradars')}</select></label>${projectFields()}<div class="stack" id="type-fields">${typeFields('faradars')}</div><button class="btn primary">ساخت پروژه</button></form>`;}
@@ -94,6 +119,7 @@ document.addEventListener('click',async ev=>{const d=ev.target.closest('[data-da
  if(a==='delete'){if(!confirm('این پروژه و تاریخچه آن برای هر دو حساب حذف می‌شوند. حذف شود؟'))return;await mutate('/projects/'+id,'DELETE',{rev:revShown(id)},'پروژه حذف شد');if(route().startsWith('p/')){location.hash='board';return;}}
  if(a==='complete')await mutate('/tasks/'+id+'/complete','POST',{},'انجام کار ثبت شد و به فرستنده اطلاع داده شد.');
  if(a==='readall')await mutate('/notices/read','POST',{all:true});
+ if(a==='readnotice')await mutate('/notices/read','POST',{id});
  if(a==='notice'){const n=data.notices.find(t=>t.id===id);if(n&&!n.seen)await mutate('/notices/read','POST',{id});bell=false;if(n?.project&&project(n.project)){location.hash=project(n.project).archived?'archive':'p/'+n.project;}else if(n?.task){location.hash='tasks/'+n.task;}}
  render(false);
  }catch(err){error(err);if(err.status===409){try{await sync();render(false);}catch{}}}finally{busy=false;}});
