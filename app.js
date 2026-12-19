@@ -25,7 +25,36 @@ function updateBell(){const b=$('#unread-count');if(b){b.hidden=!data.unread;b.t
 function shell(content){app.innerHTML=`<div class="shell"><aside class="rail">${brand}<div class="nav">${nav.map(([r,t])=>link(r,t,route()===r?'active':'')).join('')}</div><div class="railfoot">${pill(name(me.user))}</div></aside><main class="main"><header class="top"><div class="mobilebrand">${brand}</div><div class="desktop eyebrow">${name(me.user)}</div><div class="row">${link('new','＋ پروژه جدید','primary')}${btn('خروج','logout','','tiny')}<div class="bell-wrap">${btn('🔔 <span id="unread-count" class="badge"></span>','bell','aria-label="اعلان‌ها" aria-expanded="'+bell+'"','bell-btn')}<div id="bell-content"></div></div></div></header><nav class="mobile-nav row">${nav.map(([r,t])=>link(r,t,route()===r?'active tiny':'tiny')).join('')}</nav><div id="view">${content}</div></main></div>`;updateBell();}
 const hero=(t,sub='',decor=false)=>`<section class="hero"><span class="eyebrow">✦ استودیو رهیارا</span><h1>${t}</h1><p class="sub">${sub}</p>${decor?art:''}</section>`;
 const meta=(due,prio,time)=>`${pill('اولویت '+PRIORITY[prio])}${due?pill('موعد: '+jalali(due)+(time?' · '+fa(time):'')):''}`;
-function board(){const projects=data.projects.filter(p=>!p.archived);return hero('پروژه‌ها','پیشرفت و مرحله بعد هر پروژه را در یک نگاه ببینید.',true)+`<div class="tiles">${projects.map(p=>{const [done,total]=progress(p),pct=total?Math.floor(done/total*100):0;return `<a class="tile" href="#p/${p.id}">${pill(TYPES[p.type])}<strong>${esc(p.name)}</strong><div class="meter" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div><small>${fa(done)} از ${fa(total)}</small><div class="row">${meta(p.due,p.priority)}</div></a>`;}).join('')||empty('هنوز پروژه فعالی ندارید.')}</div>`;}
+const overviewPct=(done,total)=>total?Math.floor(done/total*100):0;
+const overviewMeter=(done,total,label)=>`<div class="meter" role="progressbar" aria-label="${esc(label)}" aria-valuenow="${overviewPct(done,total)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${overviewPct(done,total)}%"></i></div>`;
+const overviewRatio=(done,total)=>total?`${fa(overviewPct(done,total))}٪`:'—';
+const overviewStat=(label,value,note)=>`<div class="stat"><span>${label}</span><b>${value}</b><small>${note}</small></div>`;
+function overviewSummary(active,completed,day){
+ const groups=Object.entries(TYPES).map(([type,label])=>{
+  const rows=active.filter(({p})=>p.type===type);
+  return {label,count:rows.length,done:rows.reduce((n,r)=>n+r.done,0),total:rows.reduce((n,r)=>n+r.total,0)};
+ }).filter(g=>g.count);
+ const done=groups.reduce((n,g)=>n+g.done,0),total=groups.reduce((n,g)=>n+g.total,0);
+ const overdue=active.filter(({p})=>p.due&&p.due<day).length,todayCount=active.filter(({p})=>p.due===day).length;
+ return `<section class="overview-summary" aria-labelledby="overview-title"><h2 id="overview-title">داشبورد مدیریتی</h2><div class="stats overview-stats">
+ ${overviewStat('پروژه‌های فعال',fa(active.length),`${fa(todayCount)} پروژه با موعد امروز`)}
+ ${overviewStat('تکمیل و بایگانی شده',fa(completed),'پروژه‌های ثبت‌شده در همین نسخه')}
+ ${overviewStat('موعد گذشته',fa(overdue),'از پروژه‌های فعال')}
+ ${overviewStat('پیشرفت مجموع واحدهای کار',overviewRatio(done,total),total?`${fa(done)} از ${fa(total)} واحد کار تکمیل شده`:'هنوز واحد کاری ثبت نشده')}
+ </div>${groups.length?`<section class="box stack" aria-label="پیشرفت به تفکیک نوع پروژه"><h3>پیشرفت به تفکیک نوع پروژه</h3><div class="overview-types">${groups.map(g=>`<div><div class="spread"><strong>${g.label}</strong><b>${overviewRatio(g.done,g.total)}</b></div>${g.total?overviewMeter(g.done,g.total,g.label):''}<small>${fa(g.count)} پروژه فعال · ${g.total?`${fa(g.done)} از ${fa(g.total)} واحد کار`:'بدون واحد کار'}</small></div>`).join('')}</div></section>`:''}</section>`;
+}
+function overviewCard({p,done,total},day){
+ const stages=p.type==='university'?[{label:'تصحیح تمرین‌ها',owner:'b',done,total}]:steps(p).map(s=>{
+  const [key,label,owner]=s,slots=allSlots(p,s);return {label,owner,total:slots.length,done:slots.filter(id=>checked(p,key,id)).length};
+ });
+ const next=ready(p)[0],owner=id=>id==='platform'?'تیم پلتفرم':name(id);
+ const dueState=p.due&&p.due<=day?`<small class="${p.due<day?'negative':'warn'}">${p.due<day?'موعد گذشته':'موعد امروز'}</small>`:'';
+ return `<article class="overview-project"><a class="tile" href="#p/${p.id}"><div class="spread">${pill(TYPES[p.type])}${dueState}</div><strong>${esc(p.name)}</strong>${total?overviewMeter(done,total,'پیشرفت پروژه '+p.name):''}<div class="spread"><small>${total?`${fa(done)} از ${fa(total)} واحد کار`:'هنوز واحد کاری ثبت نشده'}</small><b class="positive">${overviewRatio(done,total)}</b></div><div class="row">${meta(p.due,p.priority)}</div>${next?`<small>آماده انجام: ${esc(p.type==='university'?'تصحیح تمرین‌ها':next.label)} · ${owner(next.owner)}</small>`:''}</a><details class="box fold overview-details" data-stage="overview-${p.id}"><summary>جزئیات پیشرفت مرحله‌ها</summary><div class="stack">${stages.map(s=>`<div class="overview-stage"><div class="spread"><strong>${s.label}</strong><b>${overviewRatio(s.done,s.total)}</b></div><small>${owner(s.owner)} · ${s.total?`${fa(s.done)} از ${fa(s.total)}`:'بدون واحد کار'}</small>${s.total?overviewMeter(s.done,s.total,s.label):''}</div>`).join('')}</div></details></article>`;
+}
+function board(){
+ const day=today(),active=data.projects.filter(p=>!p.archived).map(p=>{const [done,total]=progress(p);return {p,done,total};});
+ return hero('پروژه‌ها','پیشرفت و مرحله بعد هر پروژه را در یک نگاه ببینید.',true)+overviewSummary(active,data.projects.length-active.length,day)+`<h2 class="section">پروژه‌های فعال</h2><div class="tiles">${active.map(row=>overviewCard(row,day)).join('')||empty('هنوز پروژه فعالی ندارید.')}</div>`;
+}
 function work(who){const day=today();const items=data.projects.flatMap(p=>ready(p).filter(r=>r.owner===who).map(r=>({...r,p,priority:p.priority,due:p.due,handoff:['review','final'].includes(r.key)})));items.push(...data.tasks.filter(t=>t.recipient===who&&!t.completed).map(t=>({label:t.title,t,due:t.due,time:t.time,priority:t.priority,handoff:true})));if(data.prefs[who]?.includes(weekday(day)))items.push({label:'بلاگ رهیارا',blog:true,priority:'low'});
  const list=sortTasks(items,day);return hero(who===me.user?'کارهای من':'کارهای همکار',`کارهای آماده ${name(who)}؛ موعد گذشته، کارهای امروز و اولویت بالا زودتر نمایش داده می‌شوند.`)+`<div class="box stack">${list.map((r,i)=>`<article class="work-row"><div><small>${r.blog?'یادآور بلاگ':r.t?'کار مستقیم':esc(r.p.name)}</small><h3>${esc(r.label)}</h3><div class="row">${i===0&&!r.blog?pill('پیشنهاد اول'):''}${r.blog?'':meta(r.due,r.priority,r.time)}</div></div>${r.p?link('p/'+r.p.id,'باز کردن پروژه','tiny'):r.t?link('tasks/'+r.t.id,'دیدن کار','tiny'):'<small>بدون نیاز به ثبت انجام</small>'}</article>`).join('')||empty('کار آماده‌ای پیدا نشد.')}</div>`;}
 const projectFields=p=>`${field('عنوان پروژه','name',p?.name,'required maxlength="220"')}${priority(p?.priority)}<div class="inline">${pick('تاریخ شروع','start',p?.start)}${pick('موعد تحویل','due',p?.due)}</div>`;
