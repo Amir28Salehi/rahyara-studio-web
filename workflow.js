@@ -15,11 +15,23 @@ export const other=a=>a==='a'?'b':'a';
 export const steps=p=>FLOW[p.type].filter(([k])=>k!=='slides'||p.slides);
 export const allSlots=(p,s)=>s[3]==='unit'?p.units.map(u=>u.id):['-'];
 export const checked=(p,k,u)=>!!p.done[k]?.includes(u);
+const revisable={faradars:['slides'],maktab:['design','edit'],book:['write']};
+export const revisionFor=(p,k,u)=>p.revisions?.[k]?.[u];
+export const revisionKey=(p,displayKey)=>p.type==='book'&&displayKey==='review'?'write':p.type!=='book'&&revisable[p.type]?.includes(displayKey)?displayKey:null;
+export function revisionBlock(p,k,u,actor){
+ const stages=steps(p),step=stages.find(s=>s[0]===k);
+ if(actor!=='a'||!revisable[p.type]?.includes(k))return 'forbidden';
+ if(p.archived||!step||!allSlots(p,step).includes(u)||!checked(p,k,u))return 'unavailable';
+ // Book review may be revoked before final approval; never undo already-used work in other flows.
+ const book=p.type==='book';
+ const used=stages.some(s=>s[4].includes(book?'review':k)&&(s[3]==='one'?checked(p,s[0],'-'):checked(p,s[0],u)));
+ return used?'used':null;
+}
 export function eligible(p,s,u){return s[4].every(k=>{const dep=steps(p).find(x=>x[0]===k);return !dep||(dep[3]==='unit'&&s[3]==='unit'?checked(p,k,u):allSlots(p,dep).length>0&&allSlots(p,dep).every(id=>checked(p,k,id)));});}
 export function progress(p){if(p.type==='university')return [p.graded,p.target];const pairs=steps(p).flatMap(s=>allSlots(p,s).map(id=>[s[0],id]));return [pairs.filter(([k,id])=>checked(p,k,id)).length,pairs.length];}
-export function ready(p){if(p.archived)return [];if(p.type==='university')return [{key:'grade',unit:'-',owner:'b',label:`تصحیح تمرین‌ها (${p.graded} از ${p.target})`,kind:'grade'}];return steps(p).flatMap(s=>allSlots(p,s).filter(id=>!checked(p,s[0],id)&&eligible(p,s,id)).map(unit=>({key:s[0],unit,owner:s[2],kind:'step',label:s[1]+(unit==='-'?'':' · '+p.units.find(u=>u.id===unit).name)})));}
+export function ready(p){if(p.archived)return [];if(p.type==='university')return [{key:'grade',unit:'-',owner:'b',label:`تصحیح تمرین‌ها (${p.graded} از ${p.target})`,kind:'grade'}];return steps(p).flatMap(s=>allSlots(p,s).filter(id=>!checked(p,s[0],id)&&eligible(p,s,id)).map(unit=>({key:s[0],unit,owner:s[2],kind:'step',revision:revisionFor(p,s[0],unit),label:s[1]+(unit==='-'?'':' · '+p.units.find(u=>u.id===unit).name)})));}
 export function sortTasks(items,d=today()){
- const rank=x=> (x.due&&x.due<d?400:x.due===d?300:0)+({high:120,normal:60,low:0}[x.priority]||0)+(x.due&&x.due>d&&x.due<=daysAfter(d,2)?32:0)+(x.handoff?12:0)-(x.blog?100:0);
+ const rank=x=> (x.due&&x.due<d?400:x.due===d?300:0)+({high:120,normal:60,low:0}[x.priority]||0)+(x.due&&x.due>d&&x.due<=daysAfter(d,2)?32:0)+(x.revision?24:0)+(x.handoff?12:0)-(x.blog?100:0);
  return [...items].sort((a,b)=>rank(b)-rank(a)||(a.due||'9999').localeCompare(b.due||'9999')||(a.time||'99').localeCompare(b.time||'99')||a.label.localeCompare(b.label,'fa'));
 }
 const months=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
