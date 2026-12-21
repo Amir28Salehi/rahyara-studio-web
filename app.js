@@ -17,7 +17,9 @@ const empty=s=>`<p class="empty">${s}</p>`, pill=s=>`<span class="pill">${s}</sp
 const brand=`<div class="brand"><img class="logo" src="./brand.svg" alt="" width="46" height="46"><div><strong>استودیو رهیارا</strong><small>فضای مشترک برنامه‌ریزی</small></div></div>`;
 const art=`<div class="hero-art" aria-hidden="true"><i></i><div class="paper"><img src="./brand.svg" alt="" width="37" height="37"><b></b><span></span><span></span><span></span></div><div class="sparkle">✧</div></div>`;
 function toast(s,error=false){const t=$('#toast');t.textContent=s;t.classList.toggle('error',error);clearTimeout(toastId);toastId=setTimeout(()=>{t.textContent='';},4600);}
-function login(msg=''){me=null;bell=false;app.innerHTML=`<main class="auth"><div class="auth-intro"><span class="eyebrow">✦ استودیو رهیارا</span><h1>از برنامه‌ریزی<br>تا تحویل پروژه</h1><p class="sub">پروژه‌ها، تحویل کارها و اعلان‌ها در یک فضای مشترک.</p>${art}</div><form class="box stack" data-form="login">${brand}<h2>ورود به پنل</h2><label class="field">حساب<select name="account">${opts({a:'سید امیررضا صالحی امیری',b:'عاطفه میرزایی'},'a')}</select></label>${field('رمز اختصاصی','password','','required type="password" autocomplete="current-password" dir="ltr"')}<div class="err" role="alert">${esc(msg)}</div><button class="btn primary">ورود به استودیو</button></form></main>`;}
+const savedLoginId=a=>`rahyara-studio-${a}`;
+function rememberLogin(account,password){if(!window.PasswordCredential||!navigator.credentials?.store)return;try{void navigator.credentials.store(new PasswordCredential({id:savedLoginId(account),password})).catch(()=>{});}catch{}}
+function login(msg=''){me=null;bell=false;app.innerHTML=`<main class="auth"><div class="auth-intro"><span class="eyebrow">✦ استودیو رهیارا</span><h1>از برنامه‌ریزی<br>تا تحویل پروژه</h1><p class="sub">پروژه‌ها، تحویل کارها و اعلان‌ها در یک فضای مشترک.</p>${art}</div><form class="box stack" data-form="login">${brand}<h2>ورود به پنل</h2><label class="field">حساب<select name="account">${opts({a:'سید امیررضا صالحی امیری',b:'عاطفه میرزایی'},'a')}</select></label><input type="hidden" name="login-id" autocomplete="username" value="${savedLoginId('a')}">${field('رمز اختصاصی','password','','required type="password" autocomplete="current-password" dir="ltr"')}<div><label><input type="checkbox" name="remember" aria-describedby="remember-help"> به خاطر سپردن رمز</label><small class="sub" id="remember-help" style="display:block">فقط روی دستگاه شخصی؛ اگر مرورگر پرسید، گزینهٔ ذخیره را بزنید.</small></div><div class="err" role="alert">${esc(msg)}</div><button class="btn primary">ورود به استودیو</button></form></main>`;}
 const themes={classic:'فعلی',dark:'تیره',blue:'آبی'};
 let theme='classic';
 try{const saved=localStorage.getItem('rahyara-studio-theme');if(Object.hasOwn(themes,saved))theme=saved;}catch{}
@@ -132,7 +134,8 @@ async function mutate(path,method,x,msg){await api(path,method,x);await sync();i
 function error(err){if(err.status===401){session('');login(err.message);}else toast(err.message,true);}
 const revShown=id=>Number($(`[data-project-view="${id}"]`)?.dataset.rev??project(id)?.rev);
 app.addEventListener('toggle',async ev=>{const el=ev.target;if(!el.matches('[data-history]')||!el.open)return;const list=el.querySelector('[data-history-list]');try{const {events}=await api('/projects/'+el.dataset.history+'/events');list.innerHTML=events.map(e=>`<div class="work-row"><span>${esc(e.detail)}</span><small>${name(e.actor)} · ${stamp(e.created)}</small></div>`).join('')||empty('تغییری ثبت نشده است.');}catch(err){list.textContent=err.message;}},true);
-app.addEventListener('change',ev=>{if(ev.target.matches('[data-form=project] select[name=type]'))$('#type-fields').innerHTML=typeFields(ev.target.value);
+app.addEventListener('change',ev=>{if(ev.target.matches('[data-form=login] select[name=account]')){ev.target.form.elements['login-id'].value=savedLoginId(ev.target.value);ev.target.form.elements.password.value='';}
+ if(ev.target.matches('[data-form=project] select[name=type]'))$('#type-fields').innerHTML=typeFields(ev.target.value);
  if(ev.target.matches('[data-theme-picker]')&&Object.hasOwn(themes,ev.target.value)){applyTheme(ev.target.value);try{localStorage.setItem('rahyara-studio-theme',theme);}catch{}}
 });
 app.addEventListener('click',async ev=>{
@@ -163,7 +166,7 @@ document.addEventListener('click',async ev=>{const d=ev.target.closest('[data-da
  render(false);
  }catch(err){error(err);if(err.status===409){try{await sync();render(false);}catch{}}}finally{busy=false;}});
 app.addEventListener('submit',async ev=>{const f=ev.target.closest('[data-form]');if(!f)return;ev.preventDefault();if(busy)return;busy=true;const fd=new FormData(f),v=Object.fromEntries(fd),id=f.dataset.id,a=f.dataset.form;
- try{if(a==='login'){const {token:t,...m}=await api('/login','POST',v);if(hosted){if(!t)throw Error('سرور ورود به‌روز نیست.');session(t);}await sync();me=m;render();return;}
+ try{if(a==='login'){const {account,password,remember}=v;const {token:t,...m}=await api('/login','POST',{account,password});if(hosted){if(!t)throw Error('سرور ورود به‌روز نیست.');session(t);}if(remember==='on')rememberLogin(account,password);await sync();me=m;render();return;}
  if(a==='project'){const {project:p}=await api('/projects','POST',{...v,target:Number(v.target),units:lines(v.units),slides:v.slides==='on'});await sync();location.hash='p/'+p.id;return;}
  if(a==='revision'){const reason=v.reason.trim();if(!reason)throw Error('دلیل اصلاح را بنویسید.');await mutate('/projects/'+id,'PATCH',{rev:Number(f.dataset.rev),action:a,key:f.dataset.key,unit:f.dataset.unit,reason},'درخواست اصلاح برای همکار فرستاده شد.');$('#revision-dialog').close();}
  if(a==='details'||a==='units'||a==='grade'){await mutate('/projects/'+id,'PATCH',{...v,rev:revShown(id),action:a,target:Number(v.target),value:Number(v.value),units:lines(v.units)},'ذخیره شد');if(project(id)?.archived){location.hash='archive';return;}}
