@@ -31,7 +31,7 @@ function navLinks(mobile=false){const counts={mine:readyCount(me.user),peer:read
  const current=route().split('/')[0]===r;
  return `<a class="btn ${mobile?'tiny ':''}${current?'active':''}" href="#${r}" ${current?'aria-current="page"':''}><span>${t}</span>${r in counts?`<span class="nav-count" data-count="${r}" ${counts[r]?'':'data-zero'}>${fa(counts[r])}</span>`:''}</a>`;
  }).join('');}
-const themeSwitch=()=>`<button type="button" class="theme-switch" role="switch" aria-checked="${theme==='navy'}" aria-label="تم سرمه‌ای و زرشکی" title="تغییر تم" data-action="theme"><span class="theme-track" aria-hidden="true"><span>✦</span><span>◐</span><i></i></span><span class="theme-caption">تغییر تم</span></button>`;
+const themeSwitch=()=>`<button type="button" class="theme-switch" role="switch" aria-checked="${theme==='navy'}" aria-label="تم سرمه‌ای و زرشکی" data-action="theme"><span class="theme-track" aria-hidden="true"><span>✦</span><span>◐</span><i></i></span></button>`;
 const driveLink=`<a class="btn drive-link" href="https://drive.google.com/drive/folders/105pyFd-XhdgyOSbTbwQ3RL7XCsH6Cibp" target="_blank" rel="noopener noreferrer"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="#0F9D58" d="M8 2h7L6 18l-5-1z"/><path fill="#F4B400" d="M8 2h7l8 14-6 1z"/><path fill="#4285F4" d="M1 17l5-2h17l-4 7H4z"/><path fill="#0066DA" d="M4 22l2-7-5 2z"/><path fill="#EA4335" d="M17 15l2 7 4-7z"/><path fill="#00832D" d="m8 2 3.5 6L15 2z"/></svg><span>گوگل درایو</span><span class="drive-arrow" aria-hidden="true">↗</span></a>`;
 const readAll=()=>btn('خواندن همه اعلان‌ها','readall',data.unread?'':'disabled','tiny read-all');
 function noticeList(list){return list.map(n=>{
