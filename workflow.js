@@ -4,17 +4,28 @@ export const DAYS=['یکشنبه','دوشنبه','سه‌شنبه','چهارشن
 export const PRIORITY={high:'زیاد',normal:'عادی',low:'کم'};
 // id, label, owner (platform means tracking only), scope, dependencies
 export const FLOW={
- faradars:[['title','هماهنگی عنوان','a','one',[]],['contract','امضای قرارداد','a','one',['title']],['slides','آماده‌سازی اسلایدها','b','unit',['contract']],['record','ضبط ویدیوها','a','unit',['contract','slides']],['send','ارسال ویدیوها','a','unit',['record']],['edit','بررسی و تدوین فرادرس','platform','unit',['send']],['return','دریافت ویدیوی تدوین‌شده از فرادرس','platform','unit',['edit']],['review','بازبینی ویدیوها','b','unit',['return']],['delivery','ارسال فایل‌های تکمیلی و تحویل نهایی','a','one',['send']],['publish','انتشار فرادرس','platform','one',['review','delivery']]],
- maktab:[['outline','طراحی ساختار و سرفصل','a','one',[]],['design','آماده‌سازی محتوای درس','b','unit',['outline']],['record','ضبط درس','a','unit',['design']],['edit','تدوین درس','b','unit',['record']],['intro','ضبط ویدیوی معرفی','a','one',['outline']],['send','ارسال دوره','b','one',['edit','intro']],['extras','ارسال فایل‌های جانبی','a','one',['edit']],['qc','کنترل کیفیت مکتب‌خونه','platform','one',['send','extras']],['publish','انتشار مکتب‌خونه','platform','one',['qc']]],
+ faradars:[['title','هماهنگی عنوان','a','one',[]],['contract','امضای قرارداد','a','one',['title']],['slides','آماده‌سازی اسلایدها','b','unit',['contract']],['record','ضبط ویدیوها','a','unit',['contract','slides']],['send','ارسال ویدیوها','a','unit',['record']],['edit','بررسی و تدوین فرادرس','platform','unit',['send']],['return','دریافت ویدیوی تدوین‌شده از فرادرس','platform','unit',['edit']],['review','بازبینی ویدیوها','b','unit',['return']],['intro','ضبط ویدیوی معرفی دوره','a','one',['review']],['wrap','ضبط ویدیوی جمع‌بندی','a','one',['review']],['delivery','ارسال فایل‌های تکمیلی و تحویل نهایی','a','one',['send','intro','wrap']],['publish','انتشار فرادرس','platform','one',['review','delivery']]],
+ maktab:[['outline','طراحی ساختار و سرفصل','a','one',[]],['design','آماده‌سازی محتوای درس','b','unit',['outline']],['record','ضبط درس','a','unit',['design']],['edit','تدوین درس','b','unit',['record']],['intro','ضبط ویدیوی معرفی دوره','a','one',['edit']],['wrap','ضبط ویدیوی جمع‌بندی','a','one',['edit']],['send','ارسال دوره','b','one',['edit','intro','wrap']],['extras','ارسال فایل‌های جانبی','a','one',['edit']],['qc','کنترل کیفیت مکتب‌خونه','platform','one',['send','extras']],['publish','انتشار مکتب‌خونه','platform','one',['qc']]],
  book:[['write','اتمام نگارش فصل','b','unit',[]],['review','بازبینی فصل','a','unit',['write']],['final','تایید نهایی فصل','b','unit',['review']]],university:[]};
 const tehran=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tehran',year:'numeric',month:'2-digit',day:'2-digit'});
 export const today=(d=new Date())=>tehran.format(d);
 export const weekday=d=>new Date(d+'T12:00:00Z').getUTCDay();
 export const daysAfter=(d,n)=>new Date(Date.parse(d+'T12:00:00Z')+n*86400000).toISOString().slice(0,10);
 export const other=a=>a==='a'?'b':'a';
-export const steps=p=>FLOW[p.type].filter(([k])=>k!=='slides'||p.slides);
 export const allSlots=(p,s)=>s[3]==='unit'?p.units.map(u=>u.id):['-'];
 export const checked=(p,k,u)=>!!p.done[k]?.includes(u);
+export const videoCheckpoint={faradars:'delivery',maktab:'send'};
+const legacyFlow={faradars:FLOW.faradars.filter(([k])=>!['intro','wrap'].includes(k)).map(s=>s[0]==='delivery'?[...s.slice(0,4),['send']]:s),maktab:FLOW.maktab.filter(([k])=>k!=='wrap').map(s=>s[0]==='intro'?[...s.slice(0,4),['outline']]:s[0]==='send'?[...s.slice(0,4),['edit','intro']]:s)};
+export function steps(p){
+ const checkpoint=videoCheckpoint[p.type];
+ // Previously submitted courses keep their original steps and completion records.
+ const legacy=!p.videoFlow&&checkpoint&&(p.archived||checked(p,checkpoint,'-'));
+ const flow=legacy?legacyFlow[p.type]:FLOW[p.type];
+ return flow.filter(([k])=>k!=='slides'||p.slides).map(s=>
+  !legacy&&!p.videoFlow&&p.type==='maktab'&&s[0]==='intro'&&checked(p,'intro','-')?[...s.slice(0,4),['outline']]:s
+ );
+}
+export const videoWait=(p,k)=>['intro','wrap'].includes(k)&&steps(p).find(s=>s[0]===k)?.[4].some(d=>d==='review'||d==='edit')?(p.type==='faradars'?'پس از تکمیل بازبینی همهٔ ویدیوهای درس':'پس از تکمیل تدوین همهٔ ویدیوهای درس'):'';
 const revisable={faradars:['slides'],maktab:['design','edit'],book:['write']};
 export const revisionFor=(p,k,u)=>p.revisions?.[k]?.[u];
 export const revisionKey=(p,displayKey)=>p.type==='book'&&displayKey==='review'?'write':p.type!=='book'&&revisable[p.type]?.includes(displayKey)?displayKey:null;
