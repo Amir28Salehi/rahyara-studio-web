@@ -39,6 +39,8 @@ export function revisionBlock(p,k,u,actor){
  return used?'used':null;
 }
 export function eligible(p,s,u){return s[4].every(k=>{const dep=steps(p).find(x=>x[0]===k);return !dep||(dep[3]==='unit'&&s[3]==='unit'?checked(p,k,u):allSlots(p,dep).length>0&&allSlots(p,dep).every(id=>checked(p,k,id)));});}
+// Shared by the stage controls and the server; never include locked or already completed units.
+export function bulkSlots(p,s){return s[3]==='unit'?allSlots(p,s).filter(u=>!checked(p,s[0],u)&&eligible(p,s,u)):[];}
 export function progress(p){if(p.type==='university')return [p.graded,p.target];const pairs=steps(p).flatMap(s=>allSlots(p,s).map(id=>[s[0],id]));return [pairs.filter(([k,id])=>checked(p,k,id)).length,pairs.length];}
 export function ready(p){if(p.archived)return [];if(p.type==='university')return [{key:'grade',unit:'-',owner:'b',label:`تصحیح تمرین‌ها (${p.graded} از ${p.target})`,kind:'grade'}];return steps(p).flatMap(s=>allSlots(p,s).filter(id=>!checked(p,s[0],id)&&eligible(p,s,id)).map(unit=>({key:s[0],unit,owner:s[2],kind:'step',revision:revisionFor(p,s[0],unit),label:s[1]+(unit==='-'?'':' · '+p.units.find(u=>u.id===unit).name)})));}
 export function sortTasks(items,d=today()){
