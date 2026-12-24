@@ -2,7 +2,7 @@ import {pagesHost,pagesApi} from './config.js';
 import {chatUI} from './chat-ui.js?v=2';
 import {projectCharts} from './insights.js?v=1';
 import {fa,jalali,stamp} from './dates.js';
-import {TYPES,DAYS,PRIORITY,steps,allSlots,eligible,checked,progress,ready,sortTasks,other,today,weekday,calendarMonth,historical,revisionFor,revisionKey,revisionBlock,videoWait,bulkSlots} from './workflow.js?v=bulk1';
+import {TYPES,DAYS,PRIORITY,steps,allSlots,eligible,checked,progress,ready,sortTasks,other,today,weekday,calendarMonth,historical,revisionFor,revisionKey,revisionBlock,videoWait,bulkSlots} from './workflow.js?v=faradars1';
 const $=s=>document.querySelector(s), app=$('#app'), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const hosted=location.hostname===pagesHost,key='rahyara-studio-v3';let token=hosted?sessionStorage.getItem(key)||'':'';
 function session(t){token=t;if(hosted){if(t)sessionStorage.setItem(key,t);else sessionStorage.removeItem(key);}}
