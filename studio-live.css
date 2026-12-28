@@ -1,4 +1,4 @@
-.project-fab.btn{position:fixed;left:max(1rem,env(safe-area-inset-left));bottom:max(1rem,env(safe-area-inset-bottom));z-index:25;width:3.25rem;height:3.25rem;min-width:0;display:grid;place-items:center;padding:0;border-radius:.9rem;font-size:2rem;line-height:1;box-shadow:0 .45rem 1.25rem #16113836}
+.project-fab.btn{position:fixed;left:calc(1.4rem + env(safe-area-inset-left));bottom:calc(1.75rem + env(safe-area-inset-bottom));z-index:25;width:3.25rem;height:3.25rem;min-width:0;display:grid;place-items:center;padding:0;border-radius:.9rem;font-size:2rem;line-height:1;box-shadow:0 .45rem 1.25rem #16113836}
 .shell .main{padding-bottom:5rem}
 .archive-project{font-weight:700;color:inherit;text-underline-offset:4px;overflow-wrap:anywhere}
 .archive-project:hover,.archive-project:focus-visible{text-decoration:underline}
@@ -20,4 +20,4 @@
 :root[data-theme=dark] .timer-face{background:#252421;border-color:#665639}
 :root[data-theme=dark] .timer-face.rest{background:#2e2820;border-color:#a58a5b}
 :root[data-theme=dark] .timer-face.rest [data-clock-phase]{color:var(--accent-text)}
-@media(max-width:700px){.project-fab.btn{width:2.85rem;height:2.85rem;bottom:calc(1rem + env(safe-area-inset-bottom))}.shell:has(.chat) .project-fab{margin-bottom:4.5rem}}
+@media(max-width:700px){.project-fab.btn{width:2.85rem;height:2.85rem}.shell:has(.chat) .project-fab{margin-bottom:4.5rem}}

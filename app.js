@@ -1,5 +1,5 @@
 import {pagesHost,pagesApi} from './config.js';
-import {chatUI} from './chat-ui.js?v=night1';
+import {chatUI} from './chat-ui.js?v=night2';
 import {studioAlerts,studioTimer} from './studio-live.js?v=night1';
 import {projectCharts} from './insights.js?v=1';
 import {fa,jalali,stamp} from './dates.js';
