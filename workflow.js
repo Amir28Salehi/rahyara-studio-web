@@ -44,6 +44,11 @@ export function revisionBlock(p,k,u,actor){
 export function eligible(p,s,u){return s[4].every(k=>{const dep=steps(p).find(x=>x[0]===k);return !dep||(dep[3]==='unit'&&s[3]==='unit'?checked(p,k,u):allSlots(p,dep).length>0&&allSlots(p,dep).every(id=>checked(p,k,id)));});}
 // Shared by the stage controls and the server; never include locked or already completed units.
 export function bulkSlots(p,s){return s[3]==='unit'?allSlots(p,s).filter(u=>!checked(p,s[0],u)&&eligible(p,s,u)):[];}
+export function canUndo(p,step,unit){
+ const key=step[0];if(!checked(p,key,unit))return false;
+ const next={...p,done:{...p.done,[key]:p.done[key].filter(u=>u!==unit)}};
+ return !steps(p).some(s=>s[0]!==key&&s[4].includes(key)&&allSlots(p,s).some(u=>checked(p,s[0],u)&&!eligible(next,s,u)));
+}
 export function progress(p){if(p.type==='university')return [p.graded,p.target];const pairs=steps(p).flatMap(s=>allSlots(p,s).map(id=>[s[0],id]));return [pairs.filter(([k,id])=>checked(p,k,id)).length,pairs.length];}
 export function ready(p){if(p.archived)return [];if(p.type==='university')return [{key:'grade',unit:'-',owner:'b',label:`تصحیح تمرین‌ها (${p.graded} از ${p.target})`,kind:'grade'}];return steps(p).flatMap(s=>allSlots(p,s).filter(id=>!checked(p,s[0],id)&&eligible(p,s,id)).map(unit=>({key:s[0],unit,owner:s[2],kind:'step',revision:revisionFor(p,s[0],unit),label:s[1]+(unit==='-'?'':' · '+p.units.find(u=>u.id===unit).name)})));}
 export function sortTasks(items,d=today()){
@@ -54,5 +59,5 @@ const months=['فروردین','اردیبهشت','خرداد','تیر','مرد�
 const jt=(y,m,d)=>fromJalali(`${y}/${String(m).padStart(2,'0')}/${String(d).padStart(2,'0')}`);
 export function calendarMonth(day,offset=0){const [y,m]=jalali(day).replace(/[۰-۹]/g,x=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(x)).split('/').map(Number);const index=y*12+m-1+offset, yy=Math.floor(index/12),mm=index%12+1;const first=jt(yy,mm,1), cells=Array.from({length:(weekday(first)+1)%7},()=>null);for(let i=1;i<=31;i++){try{cells.push({day:i,iso:jt(yy,mm,i)});}catch{break;}}return {label:`${months[mm-1]} ${yy}`,cells};}
 export const historical={faradars:[
- 'آموزش یادگیری ماشین با پایتون + الگوریتم‌های کاربردی و پیاده‌سازی پروژه در Python + گواهینامه','آموزش هوش مصنوعی توضیح پذیر XAI در پایتون + پروژه عملی + گواهینامه','آموزش برنامه نویسی پایتون + مثال‌ها و پروژه عملی + گواهینامه','آموزش یادگیری عمیق – تحلیل منحنی خطا و عیب یابی مدل‌ – پیشرفته + گواهینامه','آموزش تصمیم گیری مبتنی بر داده – مبانی تا کاربردهای عملی + گواهینامه','آموزش داده کاوی در زبان R + پروژه عملی + گواهینامه','آموزش آمار با R + مدل‌سازی و یادگیری ماشین – پیشرفته + گواهینامه','آموزش یادگیری فدرال Federated Learning با پایتون + پروژه عملی + گواهینامه','تجزیه و تحلیل داده در پایتون'],maktab:[
+ 'آموزش یادگیری ماشین با پایتون + الگوریتم‌های کاربردی و پیاده‌سازی پروژه در Python + گواهینامه','آموزش هوش مصنوعی توضیح پذیر XAI در پایتون + پروژه عملی + گواهینامه','آموزش برنامه نویسی پایتون + مثال‌ها و پروژه عملی + گواهینامه','آموزش یادگیری عمیق – تحلیل منحنی خطا و عیب یابی مدل‌ – پیشرفته + گواهینامه','آموزش تصمیم گیری مبتنی بر داده – مبانی تا کاربردهای عملی + گواهینامه','آموزش داده کاوی در زبان R + پروژه عملی + گواهینامه','آموزش آمار با R + مدل‌سازی و یادگیری ماشین – پیشرفته + گواهینامه','آموزش یادگیری فدرال Federated Learning با پایتون + پروژه عملی + گواهینامه'],maktab:[
  'آموزش جامع ارسال مقاله به مجلات علمی: از انتخاب مجله تا انتشار','آموزش جامع آمار و احتمالات برای یادگیری ماشین','آموزش جامع داده‌کاوی در پایتون','آموزش جامع داده‌کاوی','هوش مصنوعی برای مدیران: رویکردها، تکنیک‌ها و کاربردهای اجرایی','بهینه‌سازی مدل‌های یادگیری ماشین: تیوری و تکنیک‌ها','آموزش نگارش مقاله مروری حرفه‌ای با روش‌های سیستماتیک','آموزش تصمیم‌گیری داده‌محور با پایتون']};
