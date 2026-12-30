@@ -5,7 +5,7 @@ export const PRIORITY={high:'زیاد',normal:'عادی',low:'کم'};
 // id, label, owner (platform means tracking only), scope, dependencies
 export const FLOW={
  faradars:[['title','هماهنگی عنوان','a','one',[]],['contract','امضای قرارداد','a','one',['title']],['slides','آماده‌سازی اسلایدها','b','unit',['contract']],['record','ضبط ویدیوها','a','unit',['contract','slides']],['send','ارسال ویدیوها','a','unit',['record']],['intro','ضبط ویدیوی معرفی دوره','a','one',['send']],['wrap','ضبط ویدیوی جمع‌بندی','a','one',['send']],['delivery','ارسال فایل‌های تکمیلی و تحویل نهایی','a','one',['send']],['edit','بررسی و تدوین فرادرس','platform','unit',['send']],['review','بازبینی ویدیوها','b','unit',['edit']],['publish','انتشار فرادرس','platform','one',['review','intro','wrap','delivery']]],
- maktab:[['outline','طراحی ساختار و سرفصل','a','one',[]],['design','آماده‌سازی محتوای درس','b','unit',['outline']],['record','ضبط درس','a','unit',['design']],['edit','تدوین درس','b','unit',['record']],['intro','ضبط ویدیوی معرفی دوره','a','one',['edit']],['wrap','ضبط ویدیوی جمع‌بندی','a','one',['edit']],['send','ارسال دوره','b','one',['edit','intro','wrap']],['extras','ارسال فایل‌های جانبی','a','one',['edit']],['qc','کنترل کیفیت مکتب‌خونه','platform','one',['send','extras']],['publish','انتشار مکتب‌خونه','platform','one',['qc']]],
+ maktab:[['outline','طراحی ساختار و سرفصل','a','one',[]],['design','آماده‌سازی محتوای درس','b','unit',['outline']],['record','ضبط درس','a','unit',['design']],['edit','تدوین درس','b','unit',['record']],['intro','ضبط ویدیوی معرفی دوره','a','one',['edit']],['send','ارسال دوره','b','one',['edit','intro']],['extras','ارسال فایل‌های جانبی','a','one',['edit']],['qc','کنترل کیفیت مکتب‌خونه','platform','one',['send','extras']],['publish','انتشار مکتب‌خونه','platform','one',['qc']]],
  book:[['write','اتمام نگارش فصل','b','unit',[]],['review','بازبینی فصل','a','unit',['write']],['final','تایید نهایی فصل','b','unit',['review']]],university:[]};
 const tehran=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tehran',year:'numeric',month:'2-digit',day:'2-digit'});
 export const today=(d=new Date())=>tehran.format(d);
@@ -15,7 +15,7 @@ export const other=a=>a==='a'?'b':'a';
 export const allSlots=(p,s)=>s[3]==='unit'?p.units.map(u=>u.id):['-'];
 export const checked=(p,k,u)=>!!p.done[k]?.includes(u);
 export const videoCheckpoint={faradars:'delivery',maktab:'send'};
-const legacyFlow={faradars:FLOW.faradars.filter(([k])=>!['intro','wrap'].includes(k)).map(s=>s[0]==='publish'?[...s.slice(0,4),['review','delivery']]:s),maktab:FLOW.maktab.filter(([k])=>k!=='wrap').map(s=>s[0]==='intro'?[...s.slice(0,4),['outline']]:s[0]==='send'?[...s.slice(0,4),['edit','intro']]:s)};
+const legacyFlow={faradars:FLOW.faradars.filter(([k])=>!['intro','wrap'].includes(k)).map(s=>s[0]==='publish'?[...s.slice(0,4),['review','delivery']]:s),maktab:FLOW.maktab.map(s=>s[0]==='intro'?[...s.slice(0,4),['outline']]:s)};
 export function steps(p){
  const checkpoint=videoCheckpoint[p.type];
  // Previously submitted courses aren't asked to complete steps their original flow didn't require.
@@ -27,7 +27,7 @@ export function steps(p){
 }
 export function videoWait(p,k){
  if(p.type==='faradars'&&['intro','wrap','delivery'].includes(k))return 'پس از ثبت ارسال همهٔ ویدیوهای درس';
- return p.type==='maktab'&&['intro','wrap'].includes(k)&&steps(p).find(s=>s[0]===k)?.[4].includes('edit')?'پس از تکمیل تدوین همهٔ ویدیوهای درس':'';
+ return p.type==='maktab'&&k==='intro'&&steps(p).find(s=>s[0]===k)?.[4].includes('edit')?'پس از تکمیل تدوین همهٔ ویدیوهای درس':'';
 }
 const revisable={faradars:['slides'],maktab:['design','edit'],book:['write']};
 export const revisionFor=(p,k,u)=>p.revisions?.[k]?.[u];
@@ -58,6 +58,20 @@ export function sortTasks(items,d=today()){
 const months=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
 const jt=(y,m,d)=>fromJalali(`${y}/${String(m).padStart(2,'0')}/${String(d).padStart(2,'0')}`);
 export function calendarMonth(day,offset=0){const [y,m]=jalali(day).replace(/[۰-۹]/g,x=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(x)).split('/').map(Number);const index=y*12+m-1+offset, yy=Math.floor(index/12),mm=index%12+1;const first=jt(yy,mm,1), cells=Array.from({length:(weekday(first)+1)%7},()=>null);for(let i=1;i<=31;i++){try{cells.push({day:i,iso:jt(yy,mm,i)});}catch{break;}}return {label:`${months[mm-1]} ${yy}`,cells};}
+// A conservative calendar-day estimate: time blocks are added, rather than promising overlap.
+export function forecastDays(p,day=today()){
+ if(p.archived)return 0;
+ const flow=steps(p),count=k=>{const s=flow.find(x=>x[0]===k);return s?allSlots(p,s).filter(u=>!checked(p,k,u)).length:0;};
+ if(p.type==='maktab'){
+  const elapsed=checked(p,'send','-')&&checked(p,'extras','-')&&p.platformStarted?Math.max(0,(Date.parse(day)-Date.parse(p.platformStarted))/86400000):0;
+  return Math.ceil(count('design')/3)+Math.ceil(count('record')/3)+Math.ceil(count('edit')/2)+count('intro')+(count('publish')?Math.max(0,10-elapsed):0);
+ }
+ if(p.type==='faradars'){
+  const group=['intro','wrap','delivery'].filter(k=>flow.some(s=>s[0]===k));
+  return Math.ceil(count('slides')/3)+Math.ceil(count('record')/3)+Math.ceil(count('edit')/3)+Math.ceil(count('review')/8)+Math.ceil(2*group.reduce((n,k)=>n+count(k),0)/group.length);
+ }
+ return 0;
+}
 export const historical={faradars:[
  'آموزش یادگیری ماشین با پایتون + الگوریتم‌های کاربردی و پیاده‌سازی پروژه در Python + گواهینامه','آموزش هوش مصنوعی توضیح پذیر XAI در پایتون + پروژه عملی + گواهینامه','آموزش برنامه نویسی پایتون + مثال‌ها و پروژه عملی + گواهینامه','آموزش یادگیری عمیق – تحلیل منحنی خطا و عیب یابی مدل‌ – پیشرفته + گواهینامه','آموزش تصمیم گیری مبتنی بر داده – مبانی تا کاربردهای عملی + گواهینامه','آموزش داده کاوی در زبان R + پروژه عملی + گواهینامه','آموزش آمار با R + مدل‌سازی و یادگیری ماشین – پیشرفته + گواهینامه','آموزش یادگیری فدرال Federated Learning با پایتون + پروژه عملی + گواهینامه'],maktab:[
  'آموزش جامع ارسال مقاله به مجلات علمی: از انتخاب مجله تا انتشار','آموزش جامع آمار و احتمالات برای یادگیری ماشین','آموزش جامع داده‌کاوی در پایتون','آموزش جامع داده‌کاوی','هوش مصنوعی برای مدیران: رویکردها، تکنیک‌ها و کاربردهای اجرایی','بهینه‌سازی مدل‌های یادگیری ماشین: تیوری و تکنیک‌ها','آموزش نگارش مقاله مروری حرفه‌ای با روش‌های سیستماتیک','آموزش تصمیم‌گیری داده‌محور با پایتون']};

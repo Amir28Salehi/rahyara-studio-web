@@ -47,5 +47,14 @@ a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .revision-note p{margin:3px 0 0;white-space:pre-wrap}
 .step-actions{justify-content:flex-end}
 [data-step-slot]:focus{outline:2px solid var(--accent);outline-offset:3px;border-radius:8px}
-#revision-dialog{width:min(460px,calc(100% - 24px));border:1px solid var(--line);border-radius:var(--radius);background:var(--control);color:var(--ink);padding:22px;box-shadow:var(--shadow)}
-#revision-dialog::backdrop{background:#10142b88}
+#revision-dialog,#personal-dialog{width:min(460px,calc(100% - 24px));border:1px solid var(--line);border-radius:var(--radius);background:var(--control);color:var(--ink);padding:22px;box-shadow:var(--shadow)}
+#revision-dialog::backdrop,#personal-dialog::backdrop{background:#10142b88}
+#personal-dialog{max-height:calc(100% - 24px);overflow:auto}
+#personal-dialog [data-repeat][hidden]{display:none}
+.personal-card{display:grid;gap:10px}
+.personal-check{cursor:pointer;flex-wrap:nowrap;overflow-wrap:anywhere}
+.personal-check input{flex:none;width:1.1em;height:1.1em;accent-color:var(--accent-fill)}
+.personal-card[data-completed] .personal-check strong{text-decoration:line-through}
+.personal-area .work-area-head{justify-content:space-between}
+.personal-area details{margin-top:12px}
+.project-forecast{font-weight:750;white-space:normal}
